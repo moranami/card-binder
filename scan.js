@@ -251,7 +251,8 @@
     const t = m.filter((x, n) => n && same(x.i));
     return { m: [m[0], ...t, ...m.slice(1).filter(x => !t.includes(x))], twin: t.length > 0 };
   }
-  const tick = () => new Promise(r => setTimeout(r));
+  /* lets the page redraw; unlike setTimeout, browsers don't slow this down when the page is in the background */
+  const tick = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
   /* img: {width, height, data} as from getImageData. Resolves to [{q, m:[{id,d}], sure}] in reading order. */
   async function scan(ix, img, onProgress = () => {}, limit = ix.limit) {
     const cands = propose(img), hits = []; let t = Date.now();

@@ -1,5 +1,5 @@
 /* Keeps the app itself available offline. Prices and searches always go to the network. */
-const CACHE = 'card-binder-2';
+const CACHE = 'card-binder-3';
 const FILES = ['./', 'scan.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
