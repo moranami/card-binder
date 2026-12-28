@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Card binder</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffcf33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Card binder">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffcf33,#191c3d);--ink:light-dark(#1b1f4b,#f6f1de);--page:light-dark(#fffaf0,#262a57);
+ --pocket:light-dark(#efe4cb,#353a70);--soft:light-dark(#5a5d80,#b9bce0);--go:light-dark(#2447d8,#ffcf33);--on-go:light-dark(#fff,#1b1f4b);
+ --bad:light-dark(#b3261e,#ff9d94)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,7vw,56px)}h2{font-size:28px}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--go);outline-offset:3px}
+main{max-width:1160px;margin:auto;padding:max(24px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.btn{background:var(--go);color:var(--on-go);font-weight:900;border-radius:14px;padding:10px 20px}
+.btn.quiet{background:var(--pocket);color:var(--ink)}
+.btn.bad{background:none;color:var(--bad);padding-inline:8px}
+.btn:disabled{opacity:.5;cursor:default}
+input,select{min-height:48px;border-radius:14px;border:2px solid var(--ink);background:var(--page);padding:8px 14px;width:100%}
+label{font-weight:700;display:block}
+.kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:18px;margin:28px 0 36px}
+.kid{background:var(--k);color:#fff;border-radius:22px;padding:22px;text-align:left;min-height:210px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 14px 0 0 #0003,0 6px 0 #0003}
+.kid .big{font-size:34px;overflow-wrap:anywhere;padding-left:12px}.kid span{padding-left:12px;font-weight:700}
+.kid.new{background:var(--page);color:var(--ink);box-shadow:none;border:3px dashed var(--ink);justify-content:center;align-items:center;text-align:center}
+details{background:var(--page);border-radius:18px;padding:6px 20px}
+summary{font-weight:900;min-height:44px;display:flex;align-items:center;cursor:pointer}
+details>div{padding:6px 0 18px;display:grid;gap:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.worth{text-align:right}.worth .big{font-size:clamp(34px,7vw,52px)}
+.tools{display:grid;grid-template-columns:1fr 190px;gap:10px;margin-bottom:16px}
+.binder{background:var(--page);border-radius:24px;padding:clamp(12px,2.5vw,24px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{background:var(--pocket);border-radius:14px;padding:8px;text-align:left;display:flex;flex-direction:column;gap:6px;position:relative}
+.pic{aspect-ratio:245/337;width:100%;border-radius:8px;overflow:hidden;display:grid;place-items:center;text-align:center;background:var(--page);font-weight:900;padding:0;position:relative}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pic span{padding:8px;overflow-wrap:anywhere}
+.card b{line-height:1.2;overflow-wrap:anywhere}.card small,.soft{color:var(--soft);font-size:14px;line-height:1.3}
+.card .val{font-weight:900;margin-top:auto}
+.qty{position:absolute;top:2px;right:2px;background:var(--ink);color:var(--bg);border-radius:99px;padding:3px 10px;font-weight:900;font-size:15px}
+.empty{padding:clamp(24px,7vw,70px) 16px;text-align:center;display:grid;gap:14px;justify-items:center}
+.pockets{display:grid;grid-template-columns:repeat(3,64px);gap:8px}.pockets i{aspect-ratio:5/7;background:var(--pocket);border-radius:7px}.pockets i:nth-child(5){background:var(--go);transform:rotate(-7deg) translateY(-6px)}
+nav{position:fixed;inset:auto 0 0;display:flex;justify-content:center;background:var(--ink);padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:6px;z-index:2}
+nav button{color:var(--bg);font-weight:900;border-radius:12px;padding:8px 16px;flex:0 1 170px}
+nav button[aria-current=page]{background:var(--bg);color:var(--ink)}
+dialog{border:0;border-radius:24px;background:var(--page);color:var(--ink);width:min(760px,calc(100vw - 20px));max-height:calc(100dvh - 20px);padding:22px;overflow:auto}
+dialog::backdrop{background:#0b0d29b3}
+.detail{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:24px;align-items:start}
+.stack{display:grid;gap:14px}
+.price{font-size:46px}
+.step{display:flex;align-items:center;gap:14px}.step button{width:52px;height:52px;border-radius:14px;background:var(--pocket);font-weight:900;font-size:24px}.step .big{font-size:32px;min-width:44px;text-align:center}
+.sw{display:flex;gap:6px;flex-wrap:wrap}.sw label{position:relative}.sw input{position:absolute;opacity:0;width:46px;height:46px;min-height:0}.sw i{display:block;width:46px;height:46px;border-radius:12px;background:var(--k)}.sw input:checked+i{outline:4px solid var(--ink);outline-offset:2px}.sw input:focus-visible+i{outline:4px solid var(--go);outline-offset:4px}.sw{gap:14px;padding:6px}
+#toast{position:fixed;left:50%;translate:-50% 0;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 18px;display:flex;gap:10px;align-items:center;z-index:3;font-weight:700;width:max-content;max-width:calc(100vw - 24px)}
+#toast button{color:inherit;font-weight:900;text-decoration:underline;padding:0 12px}
+.note{padding:12px 0}
+@media(max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tools{grid-template-columns:1fr}.detail{grid-template-columns:1fr}nav button{padding-inline:4px;font-size:16px}.detail .pic{width:min(62%,230px);margin:auto}.worth{text-align:left}dialog{padding:16px}}
+</style>
+</head>
+<body>
+<main id="view"></main>
+<nav id="nav" hidden aria-label="Main">
+ <button data-go="mine">My cards</button><button data-go="find">Find cards</button><button data-go="home">Switch kid</button>
+</nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const API='https://api.tcgdex.net/v2/en', KEY='card-binder-v1', DAY=864e5;
+const COLORS=['#d3382f','#2456d6','#23803f','#7a3fc0','#c2570c','#0e7a86'];
+const $=s=>document.querySelector(s), view=$('#view'), dlg=$('#dlg');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const money=(n,cur='USD')=>new Intl.NumberFormat(undefined,{style:'currency',currency:cur}).format(n);
+const color=c=>COLORS.includes(c)?c:COLORS[0];
+const imgUrl=(u,q)=>/^https:\/\/assets\.tcgdex\.net\//.test(u||'')?`${u}/${q}.webp`:'';
+const pic=(c,q='low')=>`<div class="pic"><span>${esc(c.name)}</span>${imgUrl(c.image,q)?`<img loading="lazy" alt="" src="${esc(imgUrl(c.image,q))}">`:''}</div>`;
+document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
+
+/* ---------- saved data ---------- */
+let canSave=true;
+const cleanCard=c=>c&&typeof c.id==='string'&&typeof c.name==='string'?{
+  uid:String(c.uid||uid()),id:c.id,name:c.name,localId:String(c.localId??''),set:String(c.set??''),image:c.image?String(c.image):'',
+  finish:String(c.finish||'any'),finishLabel:String(c.finishLabel||'Regular'),qty:Math.min(999,Math.max(1,c.qty|0)),added:+c.added||Date.now(),
+  price:Number.isFinite(c.price)?c.price:null,cur:c.cur==='EUR'?'EUR':'USD',checked:+c.checked||0}:null;
+const cleanKid=k=>k&&typeof k.name==='string'&&k.name.trim()?{id:String(k.id||uid()),name:k.name.trim().slice(0,24),color:color(k.color),
+  cards:(Array.isArray(k.cards)?k.cards:[]).map(cleanCard).filter(Boolean)}:null;
+const clean=d=>({v:1,kids:(Array.isArray(d?.kids)?d.kids:[]).map(cleanKid).filter(Boolean)});
+function load(){
+  let raw=null;
+  try{raw=localStorage.getItem(KEY)}catch{canSave=false}
+  if(!raw)return clean({});
+  try{return clean(JSON.parse(raw))}catch{try{localStorage.setItem(KEY+'-damaged',raw)}catch{}return clean({})}
+}
+let data=load(), kidId=null, tab='home';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));canSave=true}catch{canSave=false;toast('This browser could not save. Make a backup from the home screen.')}}
+const kid=()=>data.kids.find(k=>k.id===kidId);
+const totals=k=>k.cards.reduce((t,c)=>{t.n+=c.qty;if(c.price===null)t.none+=c.qty;else if(c.cur==='EUR')t.eur+=c.price*c.qty;else t.usd+=c.price*c.qty;return t},{n:0,usd:0,eur:0,none:0});
+const count=(n,w='card')=>`${n} ${w}${n===1?'':'s'}`;
+const worth=t=>money(t.usd)+(t.eur?` + ${money(t.eur,'EUR')}`:'');
+
+/* ---------- card service ---------- */
+const memo=new Map();
+async function get(path){
+  const hit=memo.get(path);
+  if(hit&&Date.now()-hit.at<36e5)return hit.v;
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(),20000);
+  try{
+    const r=await fetch(API+path,{signal:ac.signal});
+    if(r.status===404)return null;
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const v=await r.json();memo.set(path,{v,at:Date.now()});return v;
+  }finally{clearTimeout(t)}
+}
+let catalog;
+/* Sets, minus the ones that only exist in the phone game. */
+function getCatalog(){
+  return catalog??=Promise.all([get('/sets'),get('/series/tcgp')]).then(([sets,pocket])=>{
+    const digital=new Set((pocket?.sets||[]).map(s=>s.id));
+    return {digital,sets:new Map((sets||[]).filter(s=>!digital.has(s.id)).map(s=>[s.id,s]))};
+  }).catch(e=>{catalog=null;throw e});
+}
+const setIdOf=c=>c.id.slice(0,-(String(c.localId).length+1));
+const plain=n=>String(n).toLowerCase().replace(/^([a-z]*)0+(?=\d)/,'$1');
+/* "charizard 199/165" -> name, card number, and the set size printed after the slash */
+function parseSearch(q){
+  q=q.trim().replace(/\s+/g,' ');
+  let m=q.match(/^(.*?)\s*#?\b([a-z]{0,4}\d+)\s*\/\s*([a-z]{0,4}\d+)$/i);
+  if(m)return{name:m[1].trim(),num:plain(m[2]),size:plain(m[3])};
+  m=q.match(/^(.+?)\s+#?([a-z]{0,4}\d+)$/i);
+  if(m)return{name:m[1].trim(),num:plain(m[2])};
+  return{name:q};
+}
+const byName=async n=>await get('/cards?name='+encodeURIComponent('like:'+n.replace(/pokemon/gi,'pokémon')))||[];
+async function search(q){
+  const {digital,sets}=await getCatalog(), p=parseSearch(q);
+  let list;
+  if(p.name){
+    list=await byName(p.name);
+    if(p.num){
+      let hit=list.filter(c=>plain(c.localId)===p.num);
+      if(p.size){const exact=hit.filter(c=>String(sets.get(setIdOf(c))?.cardCount?.official)===p.size);if(exact.length)hit=exact}
+      list=hit.length||p.size?hit:await byName(q);
+    }
+  }else{
+    const match=[...sets.values()].filter(s=>String(s.cardCount?.official)===p.size);
+    const full=await Promise.all(match.map(s=>get('/sets/'+encodeURIComponent(s.id))));
+    list=full.flatMap(s=>(s?.cards||[]).filter(c=>plain(c.localId)===p.num));
+  }
+  return list.filter(c=>!digital.has(setIdOf(c))).map(c=>({...c,set:sets.get(setIdOf(c))?.name||''})).reverse();
+}
+const getCard=id=>get('/cards/'+encodeURIComponent(id));
+
+/* ---------- prices ---------- */
+const nice=s=>{s=String(s).replace(/-/g,' ').trim();return s.charAt(0).toUpperCase()+s.slice(1)};
+const KIND={normal:'Regular',holofoil:'Holo','reverse-holofoil':'Reverse holo','1st-edition':'1st edition','1st-edition-holofoil':'1st edition holo','unlimited-holofoil':'Unlimited holo',holo:'Holo',reverse:'Reverse holo'};
+const num=v=>typeof v==='number'&&v>0?v:null;
+/* Every version of a card that can have its own price. */
+function finishes(card){
+  const out=new Map();
+  const vs=(card.variants_detailed||[]).filter(v=>v.pricing?.tcgplayer||v.pricing?.cardmarket);
+  const has=card.variants||{};
+  const sources=vs.length?vs:[{pricing:card.pricing,type:has.normal===false||!has.normal&&has.holo?(has.holo?'holo':'reverse'):'normal'}];
+  for(const v of sources){
+    const extra=[v.subtype&&!/unlimited|copyright/.test(v.subtype)&&nice(v.subtype),v.foil&&nice(v.foil),...(v.stamp||[]).filter(s=>s!=='1st-edition').map(s=>nice(s)+' stamp'),v.size&&!/standard/i.test(v.size)&&nice(v.size)].filter(Boolean).join(', ');
+    const label=k=>(KIND[k]||nice(k))+(extra?` (${extra.toLowerCase()})`:'');
+    const tp=v.pricing?.tcgplayer, cm=v.pricing?.cardmarket;
+    const kinds=tp?Object.keys(tp).filter(k=>tp[k]&&typeof tp[k]==='object'):[];
+    for(const k of kinds.length?kinds:[v.type||'normal']){
+      const l=label(k), eur=cm?num(/reverse/.test(k)?cm['trend-holo']:cm.trend):null, usd=num(tp?.[k]?.marketPrice);
+      const old=out.get(l);
+      if(old&&(old.usd!==null||usd===null))continue;
+      out.set(l,{key:l,label:l,usd,low:num(tp?.[k]?.lowPrice),eur,at:usd!==null?tp?.updated:cm?.updated});
+    }
+  }
+  if(!out.size||[...out.values()].every(f=>f.usd===null&&f.eur===null)){
+    out.clear();
+    const v=card.variants||{}, names=[v.normal&&'Regular',v.holo&&'Holo',v.reverse&&'Reverse holo'].filter(Boolean);
+    for(const l of names.length?names:['Regular'])out.set(l,{key:l,label:l,usd:null,low:null,eur:null});
+  }
+  return[...out.values()];
+}
+const value=f=>f.usd!==null?{price:f.usd,cur:'USD'}:f.eur!==null?{price:f.eur,cur:'EUR'}:{price:null,cur:'USD'};
+const show=c=>c.price===null?'No price yet':money(c.price,c.cur);
+let refreshing=null;
+async function refresh(force){
+  const k=kid();if(!k||refreshing)return;
+  const due=k.cards.filter(c=>force||Date.now()-c.checked>DAY).map(c=>c.uid);
+  if(!due.length)return;
+  const id=k.id, job=refreshing={id,done:0,all:due.length,failed:0};note();
+  if(force)memo.clear();
+  await Promise.all([0,1,2].map(async()=>{
+    for(let u;(u=due.shift());){
+      const find=()=>data.kids.find(x=>x.id===id)?.cards.find(c=>c.uid===u);
+      try{
+        const c=find(), full=c&&await getCard(c.id), now=find();
+        if(full&&now){const f=finishes(full).find(f=>f.key===now.finish);if(f)Object.assign(now,value(f));now.checked=Date.now()}
+      }catch{job.failed++}
+      job.done++;note();
+    }
+  }));
+  refreshing=null;save();note();
+  if(tab==='mine'&&kidId===id){mineTop();drawMine()}
+  if(job.failed)toast(`Couldn't update ${count(job.failed)}. Showing the last known prices.`);
+}
+const note=()=>{const e=$('#note');if(e)e.textContent=refreshing?`Updating prices, ${refreshing.done} of ${refreshing.all}`:''};
+
+/* ---------- screens ---------- */
+function go(t,id=kidId){
+  kidId=id;tab=kid()||t==='home'?t:'home';
+  $('#nav').hidden=tab==='home';
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.go===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  ({home,mine,find})[tab]();scrollTo(0,0);
+}
+function home(){
+  view.innerHTML=`<h1>Whose binder?</h1>
+  <div class="kids">${data.kids.map(k=>{const t=totals(k);return`<button class="kid" style="--k:${k.color}" data-kid="${esc(k.id)}"><b class="big">${esc(k.name)}</b><span>${count(t.n)}<br>${worth(t)}</span></button>`}).join('')}
+  <button class="kid new" data-act="new"><b class="big">New binder</b></button></div>
+  <details><summary>For grown-ups</summary><div>
+   <p>Cards are saved on this device only. Make a backup now and then, or use one to move binders to another device.</p>
+   <div class="row"><button class="btn" data-act="backup">Save a backup</button><button class="btn quiet" data-act="restore">Load a backup</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+   ${data.kids.length?`<div class="row">${data.kids.map(k=>`<button class="btn quiet" data-edit="${esc(k.id)}">Edit ${esc(k.name)}</button>`).join('')}</div>`:''}
+   <p class="soft">Prices are recent market prices for cards in near mint condition, from TCGplayer in US dollars, or Cardmarket in euros when there is no US price. Played or bent cards sell for less. Card data comes from TCGdex. This is a home project, not made or endorsed by Nintendo or The Pokémon Company.</p></div></details>
+  ${canSave?'':'<p class="note"><b>This browser is blocking saved data, so binders will vanish when you close the page.</b></p>'}`;
+}
+let mineQ='', sort='new', limit=60;
+function mine(){
+  const k=kid();mineQ='';limit=60;
+  view.innerHTML=`<div class="top" id="mtop"></div>
+  ${k.cards.length?`<div class="tools"><input id="mq" type="search" placeholder="Look in my binder" aria-label="Look in my binder"><select id="sort" aria-label="Sort by"><option value="new">Newest first</option><option value="value">Most valuable</option><option value="name">A to Z</option></select></div>`:''}
+  <div class="binder" id="list"></div><div class="row note"><button class="btn quiet" data-act="refresh"${k.cards.length?'':' hidden'}>Update prices</button><span id="note" role="status"></span></div>`;
+  if($('#sort'))$('#sort').value=sort;
+  mineTop();drawMine();note();refresh();
+}
+function mineTop(){
+  const k=kid(), t=totals(k);
+  $('#mtop').innerHTML=`<div><h1>${esc(k.name)}'s binder</h1><p>${count(t.n)}${t.none?`, ${t.none} without a price`:''}</p></div><div class="worth"><p>Worth about</p><p class="big">${worth(t)}</p></div>`;
+}
+function drawMine(){
+  const el=$('#list'), k=kid();if(!el||!k)return;
+  if(!k.cards.length){el.innerHTML=`<div class="empty"><div class="pockets" aria-hidden="true">${'<i></i>'.repeat(9)}</div><h2>Your binder is empty</h2><p>Find your first card and put it in a pocket.</p><button class="btn" data-go="find">Find cards</button></div>`;return}
+  const q=mineQ.toLowerCase(), list=k.cards.filter(c=>`${c.name} ${c.set} ${c.localId}`.toLowerCase().includes(q));
+  const v=c=>c.price===null?-1:c.price;
+  list.sort(sort==='value'?(a,b)=>v(b)-v(a):sort==='name'?(a,b)=>a.name.localeCompare(b.name):(a,b)=>b.added-a.added);
+  el.innerHTML=list.length?`<div class="grid">${list.slice(0,limit).map(c=>`<button class="card" data-own="${esc(c.uid)}">${pic(c)}${c.qty>1?`<span class="qty">×${c.qty}</span>`:''}<b>${esc(c.name)}</b><small>${esc(c.set)} ${esc(c.localId)}<br>${esc(c.finishLabel)}</small><span class="val">${show(c)}</span></button>`).join('')}</div>${more(list)}`:'<p class="empty">No cards in this binder match that.</p>';
+}
+const more=l=>l.length>limit?`<div class="empty"><button class="btn quiet" data-act="more">Show more (${l.length-limit} left)</button></div>`:'';
+let findQ='', found=null, seq=0, timer;
+function find(){
+  limit=60;
+  view.innerHTML=`<div class="top"><div><h1>Find cards</h1><p>Type a name, or the number at the bottom of the card.</p></div></div>
+  <div class="tools" style="grid-template-columns:1fr"><input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Pikachu, or 199/165" aria-label="Card name or number"></div><div class="binder" id="list" aria-live="polite"></div>`;
+  $('#fq').value=findQ;drawFound();
+  if(matchMedia('(pointer:fine)').matches)$('#fq').focus();
+}
+async function runFind(){
+  const me=++seq, q=findQ.trim();limit=60;
+  if(q.length<2){found=null;drawFound();return}
+  found='busy';drawFound();
+  let r;try{r=await search(q)}catch{r='fail'}
+  if(me===seq){found=r;if(tab==='find')drawFound()}
+}
+function drawFound(){
+  const el=$('#list');if(!el)return;
+  if(found===null)el.innerHTML='<div class="empty"><div class="pockets" aria-hidden="true">'+'<i></i>'.repeat(9)+'</div><h2>Which card do you have?</h2><p>Adding the number, like Charizard 4/102, finds the exact one.</p></div>';
+  else if(found==='busy')el.innerHTML='<p class="empty">Looking for cards</p>';
+  else if(found==='fail')el.innerHTML='<div class="empty"><h2>Couldn\'t reach the card list</h2><p>Check the internet connection, then try again.</p><button class="btn" data-act="retry">Try again</button></div>';
+  else if(!found.length)el.innerHTML='<div class="empty"><h2>No cards found</h2><p>Check the spelling, or try only the name.</p></div>';
+  else{
+    const own={};kid().cards.forEach(c=>own[c.id]=(own[c.id]||0)+c.qty);
+    el.innerHTML=`<p style="margin-bottom:12px"><b>${count(found.length)}</b>, tap one to see what it's worth</p><div class="grid">${found.slice(0,limit).map(c=>`<button class="card" data-card="${esc(c.id)}">${pic(c)}${own[c.id]?`<span class="qty">Got ${own[c.id]}</span>`:''}<b>${esc(c.name)}</b><small>${esc(c.set)} ${esc(c.localId)}</small></button>`).join('')}</div>${more(found)}`;
+  }
+}
+
+/* ---------- card window ---------- */
+let open=null;
+async function openCard(id,ownUid){
+  const me=open={id,own:ownUid,qty:1}, mineCard=()=>kid()?.cards.find(c=>c.uid===ownUid);
+  const quick=mineCard()||(Array.isArray(found)?found:[]).find(c=>c.id===id)||{name:''};
+  dlg.innerHTML=`<div class="detail">${pic(quick)}<div class="stack"><h2>${esc(quick.name)}</h2><p>Checking the price</p><button class="btn quiet" data-act="close">Close</button></div></div>`;
+  if(!dlg.open)dlg.showModal();
+  let card=null;try{card=await getCard(id)}catch{}
+  if(open!==me||!dlg.open)return;
+  const own=mineCard();
+  if(!card&&!own){dlg.innerHTML='<div class="stack"><h2>Couldn\'t load this card</h2><p>Check the internet connection, then try again.</p><button class="btn quiet" data-act="close">Close</button></div>';return}
+  me.card=card;
+  me.list=card?finishes(card):[{key:own.finish,label:own.finishLabel,usd:own.cur==='USD'?own.price:null,eur:own.cur==='EUR'?own.price:null,low:null,at:own.checked,offline:true}];
+  me.pick=Math.max(0,own?me.list.findIndex(f=>f.key===own.finish):0);
+  if(own&&card){const f=me.list.find(f=>f.key===own.finish);if(f)Object.assign(own,value(f));own.checked=Date.now();save();mineTop();drawMine()}
+  drawCard();
+}
+function drawCard(){
+  const {card,list,pick,own}=open, o=own&&kid().cards.find(c=>c.uid===own), c=card?{name:card.name,image:card.image,set:card.set?.name,localId:card.localId,rarity:card.rarity}:o, f=list[pick], v=value(f);
+  const when=f.at&&!isNaN(new Date(f.at))?new Date(f.at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
+  const total=card?.set?.cardCount?.official;
+  dlg.innerHTML=`<div class="detail">${pic(c,'high')}<div class="stack">
+  <div><h2>${esc(c.name)}</h2><p>${esc(c.set)}, number ${esc(c.localId)}${total?' of '+esc(total):''}${c.rarity&&c.rarity!=='None'?`<br>${esc(c.rarity)}`:''}</p></div>
+  <div><p class="big price">${v.price===null?'No price yet':money(v.price,v.cur)}</p><p class="soft">${v.price===null?'Nobody has listed a price for this version.':(f.offline?'Last known price':`${v.cur==='USD'?'TCGplayer market price':'Cardmarket trend price'}`)+(when?`, ${esc(when)}`:'')+`${v.cur==='USD'&&f.eur!==null&&!f.offline?`<br>In Europe about ${money(f.eur,'EUR')}`:''}`}</p></div>
+  ${list.length>1?`<label for="fin">Which version is it?<select id="fin">${list.map((x,i)=>{const y=value(x);return`<option value="${i}"${i===pick?' selected':''}>${esc(x.label)}${y.price===null?'':`, ${money(y.price,y.cur)}`}</option>`}).join('')}</select></label>`:`<p>${esc(f.label)}</p>`}
+  <div class="step" role="group" aria-label="How many"><button data-step="-1" aria-label="One less">−</button><span class="big" aria-live="polite">${o?o.qty:open.qty}</span><button data-step="1" aria-label="One more">+</button></div>
+  <div class="row">${o?'<button class="btn" data-act="close">Done</button><button class="btn bad" data-act="drop">Take out of binder</button>':'<button class="btn" data-act="add">Put in my binder</button><button class="btn quiet" data-act="close">Close</button>'}</div></div></div>`;
+}
+function addCard(){
+  const k=kid(), {card,list,pick,qty}=open, f=list[pick], same=k.cards.find(c=>c.id===card.id&&c.finish===f.key);
+  if(same){same.qty=Math.min(999,same.qty+qty);Object.assign(same,value(f),{checked:Date.now()})}
+  else k.cards.push({uid:uid(),id:card.id,name:card.name,localId:String(card.localId),set:card.set?.name||'',image:card.image||'',finish:f.key,finishLabel:f.label,qty,added:Date.now(),...value(f),checked:Date.now()});
+  save();dlg.close();drawFound();toast(`${card.name} is in your binder`);
+  navigator.storage?.persist?.().catch(()=>{});
+}
+function dropCard(){
+  const k=kid(), i=k.cards.findIndex(c=>c.uid===open.own);if(i<0)return;
+  const [c]=k.cards.splice(i,1);save();dlg.close();mine();
+  toast(`Took out ${c.name}`,()=>{const x=data.kids.find(x=>x.id===k.id);if(x){x.cards.splice(i,0,c);save();if(tab==='mine'&&kidId===k.id)mine();else if(tab==='home')home()}});
+}
+function changeFinish(i){
+  open.pick=i;
+  const k=kid(), o=open.own&&k.cards.find(c=>c.uid===open.own), f=open.list[i];
+  if(o){
+    const same=k.cards.find(c=>c!==o&&c.id===o.id&&c.finish===f.key);
+    if(same){same.qty=Math.min(999,same.qty+o.qty);k.cards.splice(k.cards.indexOf(o),1);open.own=same.uid}
+    else Object.assign(o,{finish:f.key,finishLabel:f.label,...value(f)});
+    save();mineTop();drawMine();
+  }
+  drawCard();$('#fin')?.focus();
+}
+
+/* ---------- kids and backups ---------- */
+function editKid(k){
+  open=null;
+  dlg.innerHTML=`<form id="kf" class="stack" data-id="${esc(k?.id||'')}"><h2>${k?'Edit binder':'New binder'}</h2><label for="kn">Name<input id="kn" maxlength="24" required autocomplete="off" value="${esc(k?.name||'')}"></label>
+  <div><b>Cover colour</b><div class="sw">${COLORS.map((c,i)=>`<label style="--k:${c}"><input type="radio" name="col" value="${c}" aria-label="${['Red','Blue','Green','Purple','Orange','Teal'][i]}"${c===(k?.color||COLORS[data.kids.length%6])?' checked':''}><i></i></label>`).join('')}</div></div>
+  <div class="row"><button class="btn">${k?'Save':'Make my binder'}</button><button type="button" class="btn quiet" data-act="close">Cancel</button>${k?`<button type="button" class="btn bad" data-ask="${esc(k.id)}">Delete binder</button>`:''}</div></form>`;
+  dlg.showModal();
+}
+dlg.addEventListener('submit',e=>{
+  e.preventDefault();const name=$('#kn').value.trim();if(!name)return;
+  const col=color($('#kf input[name=col]:checked')?.value), k=data.kids.find(k=>k.id===$('#kf').dataset.id);
+  dlg.close();
+  if(k){k.name=name;k.color=col;save();home()}
+  else{const n={id:uid(),name,color:col,cards:[]};data.kids.push(n);save();go('mine',n.id)}
+});
+function backup(){
+  const d=new Date(), day=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  a.download=`card-binder-${day}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+}
+let incoming=null;
+async function restore(file){
+  let d;try{d=JSON.parse(await file.text())}catch{}
+  const got=clean(d);
+  if(!got.kids.length){toast('That file is not a card binder backup.');return}
+  incoming=got.kids;
+  const over=incoming.filter(k=>data.kids.some(x=>x.id===k.id)).map(k=>k.name);
+  dlg.innerHTML=`<div class="stack"><h2>Load this backup?</h2><p>It has ${incoming.map(k=>`${esc(k.name)} (${count(totals(k).n)})`).join(', ')}.</p>${over.length?`<p><b>This replaces what is on this device now for ${over.map(esc).join(', ')}.</b></p>`:''}<div class="row"><button class="btn" data-act="load">Load backup</button><button class="btn quiet" data-act="close">Cancel</button></div></div>`;
+  dlg.showModal();
+}
+function loadBackup(){
+  for(const k of incoming){const i=data.kids.findIndex(x=>x.id===k.id);if(i<0)data.kids.push(k);else data.kids[i]=k}
+  incoming=null;save();dlg.close();home();toast('Backup loaded');
+}
+
+/* ---------- events ---------- */
+let toastT;
+function toast(msg,undo){
+  const t=$('#toast');t.textContent='';const s=document.createElement('span');s.textContent=msg;s.style.padding='9px 10px 9px 0';t.append(s);
+  if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{t.hidden=true;undo()};t.append(b)}
+  t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,undo?8000:4000);
+}
+const acts={new:()=>editKid(),backup,restore:()=>$('#file').click(),load:loadBackup,close:()=>dlg.close(),add:addCard,drop:dropCard,retry:runFind,refresh:()=>refresh(true),
+  more:()=>{limit+=60;tab==='mine'?drawMine():drawFound()}};
+document.addEventListener('click',e=>{
+  if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();return}
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.go)go(d.go);else if(d.kid)go('mine',d.kid);else if(d.card)openCard(d.card);
+  else if(d.own){const c=kid().cards.find(c=>c.uid===d.own);if(c)openCard(c.id,c.uid)}
+  else if(d.edit)editKid(data.kids.find(k=>k.id===d.edit));
+  else if(d.ask){const k=data.kids.find(k=>k.id===d.ask);dlg.innerHTML=`<div class="stack"><h2>Delete ${esc(k.name)}'s binder?</h2><p>${count(totals(k).n)} will be gone from this device. This can't be undone.</p><div class="row"><button class="btn quiet" data-act="close">Keep it</button><button class="btn bad" data-del="${esc(k.id)}">Delete binder</button></div></div>`}
+  else if(d.del){data.kids=data.kids.filter(k=>k.id!==d.del);save();dlg.close();home()}
+  else if(d.step){
+    const o=open.own&&kid().cards.find(c=>c.uid===open.own), t=o||open;
+    t.qty=Math.min(999,Math.max(1,t.qty+ +d.step));if(o){save();mineTop();drawMine()}
+    drawCard();dlg.querySelector(`[data-step="${d.step}"]`).focus();
+  }
+  else if(d.act)acts[d.act]?.();
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='mq'){mineQ=e.target.value.trim();limit=60;drawMine()}
+  if(e.target.id==='fq'){findQ=e.target.value;clearTimeout(timer);timer=setTimeout(runFind,400)}
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='sort'){sort=e.target.value;drawMine()}
+  if(e.target.id==='fin')changeFinish(+e.target.value);
+  if(e.target.id==='file'&&e.target.files[0]){restore(e.target.files[0]);e.target.value=''}
+});
+/* another tab changed the binders */
+addEventListener('storage',e=>{if(e.key===KEY){data=load();if(dlg.open)dlg.close();go(tab)}});
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+go('home');
+}
+</script>
+</body>
+</html>
