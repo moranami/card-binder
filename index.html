@@ -447,7 +447,7 @@ function addAll(){
   toast(`Added ${count(pick.length)}`,()=>{const x=data.kids.find(x=>x.id===k.id);if(x){x.cards=JSON.parse(before);save();if(kidId===k.id&&tab!=='home')go(tab);else if(tab==='home')home()}});
   navigator.storage?.persist?.().catch(()=>{});
 }
-dlg.addEventListener('close',()=>{shots=null;dlg.className=''});
+dlg.addEventListener('close',()=>{if(!dlg.open){shots=null;dlg.className=''}}); /* fires late, maybe after the window was opened again */
 
 /* ---------- kids and backups ---------- */
 function editKid(k){
