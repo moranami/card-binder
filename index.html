@@ -68,6 +68,17 @@ dialog::backdrop{background:#0b0d29b3}
 #toast{position:fixed;left:50%;translate:-50% 0;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 18px;display:flex;gap:10px;align-items:center;z-index:3;font-weight:700;width:max-content;max-width:calc(100vw - 24px)}
 #toast button{color:inherit;font-weight:900;text-decoration:underline;padding:0 12px}
 .note{padding:12px 0}
+dialog.wide{width:min(980px,calc(100vw - 20px))}
+.shot{position:relative;margin:auto;width:fit-content;max-width:100%}.shot canvas{display:block;max-width:100%;max-height:42vh;border-radius:14px}
+.hits{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px}
+.hit{background:var(--pocket);border-radius:16px;padding:10px;display:grid;grid-template-columns:72px 72px minmax(0,1fr);gap:10px;align-items:start}
+.hit canvas{width:72px;border-radius:5px;display:block}.hit .pic{font-size:12px;border-radius:5px}.hit.off>.pic,.hit.off>canvas{opacity:.45}
+.hit select{min-height:44px;padding:6px 8px;font-size:16px}
+.tick{display:flex;gap:10px;align-items:center;min-height:44px}.tick input{width:26px;height:26px;min-height:0;flex:none;accent-color:var(--go)}
+.alts{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.alts button{padding:4px;border-radius:10px;background:var(--page);font-size:13px;line-height:1.2}.alts [aria-pressed=true]{outline:3px solid var(--go)}
+.link{text-decoration:underline;font-weight:700;padding:0;text-align:left}
+progress{width:100%;height:16px;accent-color:var(--go)}
+.foot{position:sticky;bottom:-22px;background:var(--page);padding:12px 0 22px}
 @media(max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tools{grid-template-columns:1fr}.detail{grid-template-columns:1fr}nav button{padding-inline:4px;font-size:16px}.detail .pic{width:min(62%,230px);margin:auto}.worth{text-align:left}dialog{padding:16px}}
 </style>
 </head>
@@ -78,6 +89,8 @@ dialog::backdrop{background:#0b0d29b3}
 </nav>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
+<input type="file" id="photos" accept="image/*" multiple hidden>
+<script src="scan.js"></script>
 <script>
 {
 const API='https://api.tcgdex.net/v2/en', KEY='card-binder-v1', DAY=864e5;
@@ -192,7 +205,9 @@ function finishes(card){
     const v=card.variants||{}, names=[v.normal&&'Regular',v.holo&&'Holo',v.reverse&&'Reverse holo'].filter(Boolean);
     for(const l of names.length?names:['Regular'])out.set(l,{key:l,label:l,usd:null,low:null,eur:null});
   }
-  return[...out.values()];
+  /* rare printings last, so the usual one is what gets picked first */
+  const rare=f=>/1st edition|shadowless|stamp|jumbo/i.test(f.label);
+  return[...out.values()].sort((a,b)=>rare(a)-rare(b));
 }
 const value=f=>f.usd!==null?{price:f.usd,cur:'USD'}:f.eur!==null?{price:f.eur,cur:'EUR'}:{price:null,cur:'USD'};
 const show=c=>c.price===null?'No price yet':money(c.price,c.cur);
@@ -234,7 +249,7 @@ function home(){
    <p>Cards are saved on this device only. Make a backup now and then, or use one to move binders to another device.</p>
    <div class="row"><button class="btn" data-act="backup">Save a backup</button><button class="btn quiet" data-act="restore">Load a backup</button><input type="file" id="file" accept=".json,application/json" hidden></div>
    ${data.kids.length?`<div class="row">${data.kids.map(k=>`<button class="btn quiet" data-edit="${esc(k.id)}">Edit ${esc(k.name)}</button>`).join('')}</div>`:''}
-   <p class="soft">Prices are recent market prices for cards in near mint condition, from TCGplayer in US dollars, or Cardmarket in euros when there is no US price. Played or bent cards sell for less. Card data comes from TCGdex. This is a home project, not made or endorsed by Nintendo or The Pokémon Company.</p></div></details>
+   <p class="soft">Prices are recent market prices for cards in near mint condition, from TCGplayer in US dollars, or Cardmarket in euros when there is no US price. Played or bent cards sell for less. Card data comes from TCGdex. Photos are checked on this device and never uploaded. This is a home project, not made or endorsed by Nintendo or The Pokémon Company.</p></div></details>
   ${canSave?'':'<p class="note"><b>This browser is blocking saved data, so binders will vanish when you close the page.</b></p>'}`;
 }
 let mineQ='', sort='new', limit=60;
@@ -242,17 +257,18 @@ function mine(){
   const k=kid();mineQ='';limit=60;
   view.innerHTML=`<div class="top" id="mtop"></div>
   ${k.cards.length?`<div class="tools"><input id="mq" type="search" placeholder="Look in my binder" aria-label="Look in my binder"><select id="sort" aria-label="Sort by"><option value="new">Newest first</option><option value="value">Most valuable</option><option value="name">A to Z</option></select></div>`:''}
-  <div class="binder" id="list"></div><div class="row note"><button class="btn quiet" data-act="refresh"${k.cards.length?'':' hidden'}>Update prices</button><span id="note" role="status"></span></div>`;
+  ${k.cards.length?`<div class="row" style="margin-bottom:16px">${photoBtn}</div>`:''}<div class="binder" id="list"></div><div class="row note"><button class="btn quiet" data-act="refresh"${k.cards.length?'':' hidden'}>Update prices</button><span id="note" role="status"></span></div>`;
   if($('#sort'))$('#sort').value=sort;
   mineTop();drawMine();note();refresh();
 }
+const photoBtn='<button class="btn" data-act="photo">Add from a photo</button>';
 function mineTop(){
   const k=kid(), t=totals(k);
   $('#mtop').innerHTML=`<div><h1>${esc(k.name)}'s binder</h1><p>${count(t.n)}${t.none?`, ${t.none} without a price`:''}</p></div><div class="worth"><p>Worth about</p><p class="big">${worth(t)}</p></div>`;
 }
 function drawMine(){
   const el=$('#list'), k=kid();if(!el||!k)return;
-  if(!k.cards.length){el.innerHTML=`<div class="empty"><div class="pockets" aria-hidden="true">${'<i></i>'.repeat(9)}</div><h2>Your binder is empty</h2><p>Find your first card and put it in a pocket.</p><button class="btn" data-go="find">Find cards</button></div>`;return}
+  if(!k.cards.length){el.innerHTML=`<div class="empty"><div class="pockets" aria-hidden="true">${'<i></i>'.repeat(9)}</div><h2>Your binder is empty</h2><p>Find your first card and put it in a pocket.</p><div class="row" style="justify-content:center"><button class="btn" data-go="find">Find cards</button>${photoBtn}</div></div>`;return}
   const q=mineQ.toLowerCase(), list=k.cards.filter(c=>`${c.name} ${c.set} ${c.localId}`.toLowerCase().includes(q));
   const v=c=>c.price===null?-1:c.price;
   list.sort(sort==='value'?(a,b)=>v(b)-v(a):sort==='name'?(a,b)=>a.name.localeCompare(b.name):(a,b)=>b.added-a.added);
@@ -262,7 +278,7 @@ const more=l=>l.length>limit?`<div class="empty"><button class="btn quiet" data-
 let findQ='', found=null, seq=0, timer;
 function find(){
   limit=60;
-  view.innerHTML=`<div class="top"><div><h1>Find cards</h1><p>Type a name, or the number at the bottom of the card.</p></div></div>
+  view.innerHTML=`<div class="top"><div><h1>Find cards</h1><p>Type a name, or the number at the bottom of the card.</p></div>${photoBtn}</div>
   <div class="tools" style="grid-template-columns:1fr"><input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Pikachu, or 199/165" aria-label="Card name or number"></div><div class="binder" id="list" aria-live="polite"></div>`;
   $('#fq').value=findQ;drawFound();
   if(matchMedia('(pointer:fine)').matches)$('#fq').focus();
@@ -314,10 +330,14 @@ function drawCard(){
   <div class="step" role="group" aria-label="How many"><button data-step="-1" aria-label="One less">−</button><span class="big" aria-live="polite">${o?o.qty:open.qty}</span><button data-step="1" aria-label="One more">+</button></div>
   <div class="row">${o?'<button class="btn" data-act="close">Done</button><button class="btn bad" data-act="drop">Take out of binder</button>':'<button class="btn" data-act="add">Put in my binder</button><button class="btn quiet" data-act="close">Close</button>'}</div></div></div>`;
 }
-function addCard(){
-  const k=kid(), {card,list,pick,qty}=open, f=list[pick], same=k.cards.find(c=>c.id===card.id&&c.finish===f.key);
+function putIn(k,card,f,qty){
+  const same=k.cards.find(c=>c.id===card.id&&c.finish===f.key);
   if(same){same.qty=Math.min(999,same.qty+qty);Object.assign(same,value(f),{checked:Date.now()})}
   else k.cards.push({uid:uid(),id:card.id,name:card.name,localId:String(card.localId),set:card.set?.name||'',image:card.image||'',finish:f.key,finishLabel:f.label,qty,added:Date.now(),...value(f),checked:Date.now()});
+}
+function addCard(){
+  const {card,list,pick,qty}=open;
+  putIn(kid(),card,list[pick],qty);
   save();dlg.close();drawFound();toast(`${card.name} is in your binder`);
   navigator.storage?.persist?.().catch(()=>{});
 }
@@ -337,6 +357,97 @@ function changeFinish(i){
   }
   drawCard();$('#fin')?.focus();
 }
+
+/* ---------- cards from photos ---------- */
+let index, shots=null;
+const getIndex=()=>index??=fetch('scan-index.bin?v=1').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(CardScan.readIndex).catch(e=>{index=null;throw e});
+async function readPhoto(file){
+  const url=URL.createObjectURL(file), im=new Image();
+  try{
+    im.src=url;await im.decode();
+    const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    c.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0,c.width,c.height);return c;
+  }finally{URL.revokeObjectURL(url)}
+}
+const scanSay=(h,p,extra='')=>{dlg.className='';dlg.innerHTML=`<div class="stack"><h2>${h}</h2><p>${p}</p>${extra}<div class="row"><button class="btn quiet" data-act="close">${extra?'Cancel':'Close'}</button></div></div>`};
+async function scanPhotos(files){
+  open=null;const job=shots={kid:kidId,photos:[],hits:[]}, live=()=>shots===job&&dlg.open;
+  scanSay('Looking for cards',files.length>1?`Photo 1 of ${files.length}`:'This takes a few seconds.','<progress id="pg" max="1" value="0"></progress>');dlg.showModal();
+  let ix;try{ix=await getIndex()}catch{if(live())scanSay("Couldn't load the card pictures",'Check the internet connection, then try again.');return}
+  let bad=0;
+  for(const [i,f] of files.entries()){
+    if(!live())return;
+    const p=dlg.querySelector('p');if(files.length>1)p.textContent=`Photo ${i+1} of ${files.length}`;
+    let c;try{c=await readPhoto(f)}catch{bad++;continue}
+    const found=await CardScan.scan(ix,c.getContext('2d').getImageData(0,0,c.width,c.height),v=>{const g=$('#pg');if(g&&live())g.value=(i+v)/files.length});
+    job.photos.push(c);
+    for(const h of found)job.hits.push({n:job.hits.length+1,photo:job.photos.length-1,q:h.q,ids:h.m.map(x=>x.id),id:h.m[0].id,sure:h.sure,on:h.sure,fin:0,twin:h.twin});
+  }
+  if(!live())return;
+  if(!job.hits.length){scanSay(bad===files.length?"Couldn't open that photo":'No cards found',bad===files.length?'Try a different photo, or take a new one.':'Lay the cards flat with a small gap between them, get close, and avoid shiny reflections. You can also find a card by its number.');return}
+  drawHits();
+  const todo=[...job.hits];
+  await Promise.all([0,1,2,3].map(async()=>{for(let h;(h=todo.shift())&&live();)await loadHit(h)}));
+}
+async function loadHit(h){
+  const id=h.id;h.card=h.fail=null;
+  let c=null;try{c=await getCard(id)}catch{}
+  if(h.id!==id)return;
+  if(c){h.card=c;h.list=finishes(c);h.fin=0}else h.fail=true;
+  drawHit(h);
+  if(c&&h.twin&&!h.alts&&!h.picked)showAlts(h);
+}
+function crop(p,q){ /* the card, straightened, so it can be compared with the match */
+  const c=document.createElement('canvas');c.width=144;c.height=201;
+  const f=CardScan.homography(q), src=p.getContext('2d').getImageData(0,0,p.width,p.height), x=c.getContext('2d'), o=x.createImageData(144,201);
+  for(let j=0;j<201;j++)for(let i=0;i<144;i++){const[u,v]=f((i+.5)/144,(j+.5)/201), a=(Math.min(p.height-1,Math.max(0,v|0))*p.width+Math.min(p.width-1,Math.max(0,u|0)))*4, b=(j*144+i)*4;for(let k=0;k<3;k++)o.data[b+k]=src.data[a+k];o.data[b+3]=255}
+  x.putImageData(o,0,0);return c;
+}
+function drawHits(){
+  const {hits,photos}=shots;dlg.className='wide';
+  dlg.innerHTML=`<div class="stack"><div><h2>Found ${count(hits.length)}</h2><p>Your photo is on the left and the match is on the right. Untick anything that's wrong.</p></div>
+  ${photos.map((_,i)=>`<div class="shot" data-shot="${i}"></div><div class="hits">${hits.filter(h=>h.photo===i).map(h=>`<div class="hit" id="hit${h.n}"></div>`).join('')||'<p>No cards found in this photo.</p>'}</div>`).join('')}
+  <p class="soft">A photo can't show whether a card is holo or reverse holo, so check the version. If a card is missing, lay it flat a little apart from the others and try again, or find it by its number.</p>
+  <div class="row foot"><button class="btn" id="addall" data-act="addall"></button><button class="btn quiet" data-act="close">Cancel</button></div></div>`;
+  photos.forEach((p,i)=>{
+    const c=document.createElement('canvas');c.width=p.width;c.height=p.height;const x=c.getContext('2d'), s=Math.max(p.width,p.height)/40;x.drawImage(p,0,0);
+    x.lineWidth=s/5;x.font=`900 ${s}px Nunito,sans-serif`;x.textAlign='center';x.textBaseline='middle';
+    for(const h of hits.filter(h=>h.photo===i)){
+      x.strokeStyle='#ffcf33';x.beginPath();h.q.forEach((a,j)=>j?x.lineTo(...a):x.moveTo(...a));x.closePath();x.stroke();
+      const [a,b]=[0,1].map(j=>h.q.reduce((t,v)=>t+v[j],0)/4);x.fillStyle='#ffcf33';x.beginPath();x.arc(a,b,s,0,7);x.fill();x.fillStyle='#1b1f4b';x.fillText(h.n,a,b);
+    }
+    c.setAttribute('role','img');c.setAttribute('aria-label',`Your photo with ${count(hits.filter(h=>h.photo===i).length)} marked`);dlg.querySelector(`[data-shot="${i}"]`).append(c);
+  });
+  hits.forEach(h=>{h.crop??=crop(photos[h.photo],h.q);drawHit(h)});
+}
+function drawHit(h){
+  const el=$('#hit'+h.n);if(!el)return;const c=h.card, f=c&&h.list[h.fin];
+  el.classList.toggle('off',!h.on);
+  el.innerHTML=`${pic(c||{name:''})}<div class="stack" style="gap:6px">
+   <label class="tick" for="on${h.n}"><input type="checkbox" id="on${h.n}" data-on="${h.n}"${h.on?' checked':''}${c?'':' disabled'}><b>${h.n}. ${esc(c?c.name:h.fail?"Couldn't load":'Loading')}</b></label>
+   ${c?`<small class="soft">${esc(c.set?.name)} ${esc(c.localId)}</small>${h.sure?'':'<b>Not sure about this one. Is it right?</b>'}${h.twin&&!h.picked?'<b>This picture is on more than one card. Tap the one with your set and number.</b>':''}
+   ${h.list.length>1?`<select id="hf${h.n}" data-fin="${h.n}" aria-label="Version of ${esc(c.name)}">${h.list.map((x,i)=>`<option value="${i}"${i===h.fin?' selected':''}>${esc(x.label)}, ${show(value(x))}</option>`).join('')}</select>`:`<span class="val"><b>${show(value(f))}</b> ${esc(f.label)}</span>`}`:''}
+   ${h.fail?`<button class="link" data-again="${h.n}">Try again</button>`:`<button class="link" data-alts="${h.n}">${h.alts?'Hide other matches':'Wrong card?'}</button>`}</div>
+   ${h.alts?`<div class="alts">${h.alts.length?h.alts.map(a=>`<button data-swap="${h.n}" data-id="${esc(a.id)}" aria-pressed="${a.id===h.id}">${pic(a)}${esc(a.name)}<br>${esc(a.set?.name)} ${esc(a.localId)}</button>`).join(''):'<p>Looking for others</p>'}</div>`:''}`;
+  el.prepend(h.crop);
+  const n=shots.hits.filter(h=>h.on&&h.card).length, b=$('#addall');b.textContent=n?`Put ${count(n)} in my binder`:'Nothing ticked yet';b.disabled=!n;
+}
+async function showAlts(h){
+  if(h.alts){h.alts=null;drawHit(h);return}
+  h.alts=[];drawHit(h);
+  const got=(await Promise.all(h.ids.slice(0,6).map(id=>getCard(id).catch(()=>null)))).filter(Boolean);
+  if(h.alts){h.alts=got;drawHit(h)}
+}
+function addAll(){
+  const k=data.kids.find(k=>k.id===shots.kid), pick=shots.hits.filter(h=>h.on&&h.card);if(!k||!pick.length)return;
+  const before=JSON.stringify(k.cards);
+  for(const h of pick)putIn(k,h.card,h.list[h.fin],1);
+  save();dlg.close();go('mine');
+  toast(`Added ${count(pick.length)}`,()=>{const x=data.kids.find(x=>x.id===k.id);if(x){x.cards=JSON.parse(before);save();if(kidId===k.id&&tab!=='home')go(tab);else if(tab==='home')home()}});
+  navigator.storage?.persist?.().catch(()=>{});
+}
+dlg.addEventListener('close',()=>{shots=null;dlg.className=''});
 
 /* ---------- kids and backups ---------- */
 function editKid(k){
@@ -380,7 +491,7 @@ function toast(msg,undo){
   if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{t.hidden=true;undo()};t.append(b)}
   t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,undo?8000:4000);
 }
-const acts={new:()=>editKid(),backup,restore:()=>$('#file').click(),load:loadBackup,close:()=>dlg.close(),add:addCard,drop:dropCard,retry:runFind,refresh:()=>refresh(true),
+const acts={new:()=>editKid(),backup,restore:()=>$('#file').click(),load:loadBackup,close:()=>dlg.close(),add:addCard,drop:dropCard,retry:runFind,photo:()=>$('#photos').click(),addall:addAll,refresh:()=>refresh(true),
   more:()=>{limit+=60;tab==='mine'?drawMine():drawFound()}};
 document.addEventListener('click',e=>{
   if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();return}
@@ -390,6 +501,9 @@ document.addEventListener('click',e=>{
   else if(d.edit)editKid(data.kids.find(k=>k.id===d.edit));
   else if(d.ask){const k=data.kids.find(k=>k.id===d.ask);dlg.innerHTML=`<div class="stack"><h2>Delete ${esc(k.name)}'s binder?</h2><p>${count(totals(k).n)} will be gone from this device. This can't be undone.</p><div class="row"><button class="btn quiet" data-act="close">Keep it</button><button class="btn bad" data-del="${esc(k.id)}">Delete binder</button></div></div>`}
   else if(d.del){data.kids=data.kids.filter(k=>k.id!==d.del);save();dlg.close();home()}
+  else if(d.alts)showAlts(shots.hits[d.alts-1]);
+  else if(d.again)loadHit(shots.hits[d.again-1]);
+  else if(d.swap){const h=shots.hits[d.swap-1];h.id=d.id;h.on=h.sure=h.picked=true;h.alts=null;loadHit(h)}
   else if(d.step){
     const o=open.own&&kid().cards.find(c=>c.uid===open.own), t=o||open;
     t.qty=Math.min(999,Math.max(1,t.qty+ +d.step));if(o){save();mineTop();drawMine()}
@@ -403,6 +517,9 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   if(e.target.id==='sort'){sort=e.target.value;drawMine()}
+  if(e.target.dataset.on){const h=shots.hits[e.target.dataset.on-1];h.on=e.target.checked;drawHit(h);$('#on'+h.n).focus()}
+  if(e.target.dataset.fin)shots.hits[e.target.dataset.fin-1].fin=+e.target.value;
+  if(e.target.id==='photos'&&e.target.files.length){const f=[...e.target.files];e.target.value='';if(kid())scanPhotos(f)}
   if(e.target.id==='fin')changeFinish(+e.target.value);
   if(e.target.id==='file'&&e.target.files[0]){restore(e.target.files[0]);e.target.value=''}
 });
